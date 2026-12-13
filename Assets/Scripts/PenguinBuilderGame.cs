@@ -23,6 +23,7 @@ namespace PenguinBuilder
         public int contractIndex;
         public string activeContractTitle = "";
         public int activeContractReward;
+        public int workers;
     }
 
     public sealed class PenguinBuilderGame : MonoBehaviour
@@ -42,6 +43,7 @@ namespace PenguinBuilder
         private Vector2 leftTouchOrigin;
         private Vector2 rightTouchLast;
         private bool leftTouchActive;
+        private float workerProductionTimer;
         private string notice = "Добро пожаловать! Построй свой первый дом.";
         private float noticeUntil;
         private readonly List<GameObject> houseParts = new List<GameObject>();
@@ -79,6 +81,7 @@ namespace PenguinBuilder
             ReadInput();
             MovePenguin();
             UpdateCamera();
+            UpdateWorkerProduction();
         }
 
         private void Load()
@@ -89,6 +92,9 @@ namespace PenguinBuilder
                 catch { save = new BuilderSave(); }
             }
             if (save == null) save = new BuilderSave();
+            save.stage = Mathf.Clamp(save.stage, 0, stageNames.Length);
+            save.workers = Mathf.Clamp(save.workers, 0, 5);
+            save.coins = Mathf.Max(0, save.coins);
         }
 
         private void Save()
@@ -270,6 +276,41 @@ namespace PenguinBuilder
 
         private void AddPart(GameObject part) { houseParts.Add(part); }
 
+        private void AwardXp(int amount)
+        {
+            save.xp += Mathf.Max(0, amount);
+            while (save.xp >= save.level * 100)
+            {
+                save.xp -= save.level * 100;
+                save.level++;
+                save.coins += 100;
+                ShowNotice("Новый уровень " + save.level + "! +100 монет.");
+            }
+        }
+
+        private void UpdateWorkerProduction()
+        {
+            if (save.workers <= 0) return;
+            workerProductionTimer += Time.deltaTime;
+            if (workerProductionTimer < 45f) return;
+            workerProductionTimer -= 45f;
+            save.wood += save.workers;
+            save.stone += Mathf.Max(1, save.workers / 2);
+            Save();
+            ShowNotice("Рабочие добыли материалы: +" + save.workers + " дерева.");
+        }
+
+        private void HireWorker()
+        {
+            if (save.workers >= 5) { ShowNotice("В бригаде уже максимум 5 рабочих."); return; }
+            int cost = 250 + save.workers * 350;
+            if (save.coins < cost) { ShowNotice("Для найма нужно " + cost + " монет."); return; }
+            save.coins -= cost;
+            save.workers++;
+            Save();
+            ShowNotice("Рабочий нанят! Теперь в бригаде: " + save.workers + ".");
+        }
+
         private void Work()
         {
             if (save.stage >= stageNames.Length) { ShowNotice("Дом готов! Его можно продать."); return; }
@@ -285,9 +326,8 @@ namespace PenguinBuilder
             int toolLevel = save.stage == 0 ? save.shovelLevel :
                             (save.stage == 2 || save.stage == 4 ? save.sawLevel : save.hammerLevel);
             save.stage++;
-            save.xp += 30 + toolLevel * 5;
-            if (save.xp >= save.level * 100) { save.xp -= save.level * 100; save.level++; save.coins += 100; ShowNotice("Новый уровень! +100 монет."); }
-            else ShowNotice("Этап завершён: " + stageNames[save.stage - 1]);
+            AwardXp(30 + toolLevel * 5 + save.workers * 5);
+            if (Time.time >= noticeUntil) ShowNotice("Этап завершён: " + stageNames[save.stage - 1]);
             Save();
             UpdateHouseVisuals();
         }
@@ -333,10 +373,10 @@ namespace PenguinBuilder
         private void SellHouse()
         {
             if (save.stage < stageNames.Length) { ShowNotice("Сначала дострой дом."); return; }
-            int price = 650 + save.hammerLevel * 35 + save.level * 25;
+            int price = 650 + save.hammerLevel * 35 + save.level * 25 + save.workers * 60;
             int contractReward = contractBoard != null ? contractBoard.CompleteActive(save) : 0;
             save.coins += price + contractReward;
-            save.xp += 100;
+            AwardXp(100 + save.workers * 10);
             save.stage = 0;
             Save();
             UpdateHouseVisuals();
@@ -363,7 +403,7 @@ namespace PenguinBuilder
             GUI.Box(new Rect(pad, pad, Mathf.Min(Screen.width - 2 * pad, 520), 138), GUIContent.none, panelStyle);
             GUI.Label(new Rect(pad + 12, pad + 8, 490, 35), "PENGUIN BUILDER", titleStyle);
             GUI.Label(new Rect(pad + 12, pad + 47, 490, 54),
-                "Монеты: " + save.coins + "   Ур. " + save.level + "   XP: " + save.xp + "\nДерево: " + save.wood + "  Камень: " + save.stone + "  Лёд: " + save.ice, textStyle);
+                "Монеты: " + save.coins + "   Ур. " + save.level + "   XP: " + save.xp + "\nДерево: " + save.wood + "  Камень: " + save.stone + "  Лёд: " + save.ice + "  Рабочие: " + save.workers, textStyle);
 
             float w = Mathf.Min(220, Screen.width * 0.43f);
             float h = Mathf.Clamp(Screen.height * 0.07f, 44, 66);
@@ -382,6 +422,9 @@ namespace PenguinBuilder
             if (GUI.Button(new Rect(x, y, w, h), "Принять заказ", buttonStyle)) AcceptContract();
             y -= h + 8;
             if (GUI.Button(new Rect(x, y, w, h), "Продать дом / сдать заказ", buttonStyle)) SellHouse();
+            y -= h + 8;
+            int hireCost = 250 + save.workers * 350;
+            if (GUI.Button(new Rect(x, y, w, h), save.workers >= 5 ? "Бригада заполнена" : "Нанять рабочего (" + hireCost + ")", buttonStyle)) HireWorker();
 
             GUI.Label(new Rect(pad, Screen.height - 100, Screen.width * 0.55f, 85),
                 "Слева: касание/перетаскивание — движение\nСправа: свайп — камера. На ПК: WASD + правая кнопка мыши.",
