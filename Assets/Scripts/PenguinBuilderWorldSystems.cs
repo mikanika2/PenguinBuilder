@@ -127,7 +127,7 @@ namespace PenguinBuilder
             trunk.GetComponent<Renderer>().material.color = new Color(0.35f, 0.25f, 0.18f);
             for (int i = 0; i < 3; i++)
             {
-                GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Cone);
+                GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 crown.name = "SnowPineCrown";
                 crown.transform.position = position + Vector3.up * (1.2f + i * 0.65f);
                 crown.transform.localScale = new Vector3(1.5f - i * 0.28f, 1.2f, 1.5f - i * 0.28f);
