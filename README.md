@@ -18,15 +18,16 @@
 
 ## Структура
 
-- `Assets/Scripts/PenguinBuilderGame.cs` — автономный игровой каркас: игрок, камера, строительство, ресурсы, инструменты, сохранение и HUD.
-- `Assets/Scenes/Main.unity` — стартовая сцена.
+- `Assets/Scripts/PenguinBuilderGame.cs` — игрок, камера, поэтапное строительство, ресурсы, улучшение инструментов, контракты, продажа домов, сохранение и HUD.
+- `Assets/Scripts/PenguinBuilderWorldSystems.cs` — арктическое окружение, смена времени суток, декорации, животные-клиенты и доска заказов.
+- `Assets/Scenes/Main.unity` — стартовая сцена; игровой мир автоматически создаётся при запуске.
 - `ProjectSettings/` — настройки Unity и Android.
 - `.github/workflows/android-build.yml` — ручная GitHub Actions сборка APK через GameCI.
 
 ## Android CI
 
-Workflow запускается вручную из вкладки **Actions**. Для GameCI нужна активированная Unity Personal license, сохранённая в GitHub Secrets как `UNITY_LICENSE`. Не публикуйте файл лицензии, пароли или токены в исходном коде.
+Workflow запускается вручную из вкладки **Actions**. GameCI требует действующую Unity-лицензию. Добавьте в Settings → Secrets and variables → Actions секреты `UNITY_LICENSE`, `UNITY_EMAIL` и `UNITY_PASSWORD` (для Personal license используется файл лицензии; не публикуйте его, пароль или токены в исходном коде). После этого запустите workflow **Build Android APK**. Готовые файлы появятся в разделе Artifacts соответствующего запуска.
 
 ## Проверка
 
-Исходники добавлены в GitHub, но Unity Editor/Android SDK в этой среде не запускались. Поэтому компиляция и APK пока не подтверждены. После первого запуска Unity нужно проверить Console и выполнить Android build.
+GitHub Actions автоматически выполняет статическую проверку структуры проекта и баланса скобок в C#-файлах. Эта проверка не заменяет компиляцию Unity. Unity Editor/Android SDK в среде разработки не запускались, поэтому компиляция, запуск на устройстве и APK пока не подтверждены.
