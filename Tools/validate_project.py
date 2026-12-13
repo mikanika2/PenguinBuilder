@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 import sys
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 required = [
     "Assets/Scripts/PenguinBuilderGame.cs",
     "Assets/Scripts/PenguinBuilderWorldSystems.cs",
@@ -20,7 +20,7 @@ for item in required:
 for path in (ROOT / "Assets/Scripts").glob("*.cs"):
     source = path.read_text(encoding="utf-8")
     # Remove comments and string/character literals before checking delimiters.
-    clean = re.sub(r'//[^\\n]*|/\\*[\\s\\S]*?\\*/|@?"(?:""|\\\\.|[^"\\\\])*"|\\'(?:\\\\.|[^\\'\\\\])*\\'', " ", source)
+    clean = re.sub(r'//[^\n]*|/\*[\s\S]*?\*/|@?"(?:""|\\.|[^"\\])*"|\\'(?:\\.|[^\\'\\])*\\'', " ", source)
     for left, right, label in [("{", "}", "braces"), ("(", ")", "parentheses"), ("[", "]", "brackets")]:
         depth = 0
         for char in clean:
@@ -39,7 +39,7 @@ for path in (ROOT / "Assets/Scripts").glob("*.cs"):
         errors.append(f"{path.relative_to(ROOT)}: expected PenguinBuilder namespace")
 
 if errors:
-    print("\\n".join(errors))
+    print("\n".join(errors))
     sys.exit(1)
 
 print("Project structure and C# delimiter checks passed.")
