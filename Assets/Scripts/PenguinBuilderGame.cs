@@ -20,6 +20,9 @@ namespace PenguinBuilder
         public int shovelLevel = 1;
         public int sawLevel = 1;
         public int stage;
+        public int contractIndex;
+        public string activeContractTitle = "";
+        public int activeContractReward;
     }
 
     public sealed class PenguinBuilderGame : MonoBehaviour
@@ -29,6 +32,7 @@ namespace PenguinBuilder
         private Transform penguin;
         private Transform cameraPivot;
         private CharacterController controller;
+        private ContractBoard contractBoard;
         private float cameraYaw = 35f;
         private float cameraPitch = 22f;
         private float cameraDistance = 7f;
@@ -59,6 +63,10 @@ namespace PenguinBuilder
             QualitySettings.vSyncCount = 0;
             Load();
             CreateWorld();
+            var worldSystems = gameObject.AddComponent<ArcticWorldSystems>();
+            worldSystems.Generate();
+            contractBoard = gameObject.AddComponent<ContractBoard>();
+            contractBoard.Initialize(save);
             CreatePenguin();
             CreateCamera();
             UpdateHouseVisuals();
@@ -289,13 +297,32 @@ namespace PenguinBuilder
             ShowNotice("Молоток улучшен до уровня " + save.hammerLevel + ".");
         }
 
+        private void AcceptContract()
+        {
+            if (contractBoard == null) return;
+            if (contractBoard.AcceptNext(save))
+            {
+                Save();
+                ShowNotice("Заказ принят: " + save.activeContractTitle);
+            }
+            else if (!string.IsNullOrEmpty(save.activeContractTitle))
+                ShowNotice("Сначала заверши текущий заказ.");
+            else
+                ShowNotice("Пока нет доступных заказов. Повышай уровень.");
+        }
+
         private void SellHouse()
         {
             if (save.stage < stageNames.Length) { ShowNotice("Сначала дострой дом."); return; }
             int price = 650 + save.hammerLevel * 35 + save.level * 25;
-            save.coins += price; save.xp += 100; save.stage = 0;
-            Save(); UpdateHouseVisuals();
-            ShowNotice("Дом продан за " + price + " монет! Новый заказ готов.");
+            int contractReward = contractBoard != null ? contractBoard.CompleteActive(save) : 0;
+            save.coins += price + contractReward;
+            save.xp += 100;
+            save.stage = 0;
+            Save();
+            UpdateHouseVisuals();
+            string extra = contractReward > 0 ? " Включая награду за заказ: " + contractReward + " монет." : "";
+            ShowNotice("Дом продан за " + price + " монет!" + extra);
         }
 
         private void ShowNotice(string message) { notice = message; noticeUntil = Time.time + 4f; }
@@ -329,7 +356,9 @@ namespace PenguinBuilder
             y -= h + 8;
             if (GUI.Button(new Rect(x, y, w, h), "Улучшить молоток", buttonStyle)) UpgradeHammer();
             y -= h + 8;
-            if (GUI.Button(new Rect(x, y, w, h), "Продать дом", buttonStyle)) SellHouse();
+            if (GUI.Button(new Rect(x, y, w, h), "Принять заказ", buttonStyle)) AcceptContract();
+            y -= h + 8;
+            if (GUI.Button(new Rect(x, y, w, h), "Продать дом / сдать заказ", buttonStyle)) SellHouse();
 
             GUI.Label(new Rect(pad, Screen.height - 100, Screen.width * 0.55f, 85),
                 "Слева: касание/перетаскивание — движение\nСправа: свайп — камера. На ПК: WASD + правая кнопка мыши.",
