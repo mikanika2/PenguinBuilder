@@ -72,6 +72,12 @@ namespace PenguinBuilder
         private Light sun;
         private float dayTime;
 
+        private void MakeVisualOnly(GameObject visual)
+        {
+            Collider hitbox = visual.GetComponent<Collider>();
+            if (hitbox != null) hitbox.enabled = false;
+        }
+
         public void Generate()
         {
             var sunObject = new GameObject("ArcticDayNightSun");
@@ -116,6 +122,7 @@ namespace PenguinBuilder
             rock.transform.position = position + Vector3.up * (scale * 0.28f);
             rock.transform.localScale = new Vector3(scale, scale * 0.65f, scale * 0.8f);
             rock.GetComponent<Renderer>().material.color = new Color(0.66f, 0.82f, 0.91f);
+            MakeVisualOnly(rock);
         }
 
         private void CreatePine(Vector3 position)
@@ -125,6 +132,7 @@ namespace PenguinBuilder
             trunk.transform.position = position + Vector3.up * 0.8f;
             trunk.transform.localScale = new Vector3(0.22f, 0.8f, 0.22f);
             trunk.GetComponent<Renderer>().material.color = new Color(0.35f, 0.25f, 0.18f);
+            MakeVisualOnly(trunk);
             for (int i = 0; i < 3; i++)
             {
                 GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -132,6 +140,7 @@ namespace PenguinBuilder
                 crown.transform.position = position + Vector3.up * (1.2f + i * 0.65f);
                 crown.transform.localScale = new Vector3(1.5f - i * 0.28f, 1.2f, 1.5f - i * 0.28f);
                 crown.GetComponent<Renderer>().material.color = new Color(0.82f, 0.91f, 0.96f);
+                MakeVisualOnly(crown);
             }
         }
 
@@ -142,11 +151,13 @@ namespace PenguinBuilder
             dome.transform.position = position + Vector3.up * 0.55f;
             dome.transform.localScale = new Vector3(2.4f, 1.2f, 2.1f);
             dome.GetComponent<Renderer>().material.color = new Color(0.72f, 0.87f, 0.94f);
+            MakeVisualOnly(dome);
             GameObject door = GameObject.CreatePrimitive(PrimitiveType.Cube);
             door.name = "IglooEntrance";
             door.transform.position = position + new Vector3(0, 0.35f, 1.02f);
             door.transform.localScale = new Vector3(0.65f, 0.7f, 0.12f);
             door.GetComponent<Renderer>().material.color = new Color(0.18f, 0.28f, 0.38f);
+            MakeVisualOnly(door);
         }
 
         private void CreateAnimal(string objectName, Vector3 position, Color bodyColor, bool seal)
@@ -158,11 +169,13 @@ namespace PenguinBuilder
             body.transform.localPosition = Vector3.up * (seal ? 0.42f : 0.72f);
             body.transform.localScale = seal ? new Vector3(0.8f, 0.55f, 1.15f) : new Vector3(0.65f, 0.85f, 0.55f);
             body.GetComponent<Renderer>().material.color = bodyColor;
+            MakeVisualOnly(body);
             GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             head.transform.SetParent(root.transform, false);
             head.transform.localPosition = new Vector3(0, seal ? 0.65f : 1.45f, 0.25f);
             head.transform.localScale = Vector3.one * 0.48f;
             head.GetComponent<Renderer>().material.color = bodyColor;
+            MakeVisualOnly(head);
             if (!seal)
             {
                 GameObject belly = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -170,6 +183,7 @@ namespace PenguinBuilder
                 belly.transform.localPosition = new Vector3(0, 0.72f, 0.27f);
                 belly.transform.localScale = new Vector3(0.42f, 0.62f, 0.16f);
                 belly.GetComponent<Renderer>().material.color = Color.white;
+                MakeVisualOnly(belly);
             }
         }
     }
