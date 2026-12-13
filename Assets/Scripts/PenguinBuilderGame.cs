@@ -122,11 +122,6 @@ namespace PenguinBuilder
             Primitive(PrimitiveType.Cube, "Workshop", new Vector3(-7, 1, 5), new Vector3(4, 2, 3), new Color(0.42f, 0.55f, 0.66f));
             Primitive(PrimitiveType.Cube, "MaterialsDepot", new Vector3(7, 0.8f, 5), new Vector3(3, 1.6f, 3), new Color(0.65f, 0.48f, 0.3f));
             Primitive(PrimitiveType.Sphere, "SnowHill", new Vector3(-9, 0.2f, -8), new Vector3(7, 1.2f, 5), Color.white);
-            var lightGo = new GameObject("ArcticSun");
-            lightGo.transform.rotation = Quaternion.Euler(50, -30, 0);
-            var light = lightGo.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.intensity = 1.15f;
             RenderSettings.ambientLight = new Color(0.65f, 0.72f, 0.82f);
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.78f, 0.88f, 0.96f);
@@ -341,7 +336,7 @@ namespace PenguinBuilder
         {
             InitStyles();
             float pad = 14;
-            GUI.Box(new Rect(pad, pad, Mathf.Min(Screen.width - 2 * pad, 520), 110), GUIContent.none, panelStyle);
+            GUI.Box(new Rect(pad, pad, Mathf.Min(Screen.width - 2 * pad, 520), 138), GUIContent.none, panelStyle);
             GUI.Label(new Rect(pad + 12, pad + 8, 490, 35), "PENGUIN BUILDER", titleStyle);
             GUI.Label(new Rect(pad + 12, pad + 47, 490, 54),
                 "Монеты: " + save.coins + "   Ур. " + save.level + "   XP: " + save.xp + "\nДерево: " + save.wood + "  Камень: " + save.stone + "  Лёд: " + save.ice, textStyle);
