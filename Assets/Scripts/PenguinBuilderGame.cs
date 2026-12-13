@@ -48,8 +48,8 @@ namespace PenguinBuilder
         private GUIStyle titleStyle, textStyle, buttonStyle, panelStyle;
         private bool stylesReady;
 
-        private int[] stageCosts = { 2, 4, 5, 4, 3 };
-        private string[] stageNames = { "Подготовка участка", "Фундамент", "Стены", "Окна и дверь", "Крыша" };
+        private int[] stageCosts = { 4, 6, 3, 4, 3 };
+        private string[] stageNames = { "Фундамент", "Стены", "Окна и дверь", "Крыша", "Отделка" };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoStart()
@@ -258,16 +258,14 @@ namespace PenguinBuilder
                 AddPart(Primitive(PrimitiveType.Cube, "FrontWall", c + new Vector3(0, 1.25f, 1.2f), new Vector3(3.2f, 2.3f, 0.2f), new Color(0.55f, 0.32f, 0.16f)));
             }
             if (save.stage >= 3)
-                AddPart(Primitive(PrimitiveType.Cube, "Roof", c + new Vector3(0, 2.55f, 0), new Vector3(3.6f, 0.25f, 3f), new Color(0.3f, 0.18f, 0.12f)));
-            if (save.stage >= 4)
             {
                 AddPart(Primitive(PrimitiveType.Cube, "Door", c + new Vector3(0, 0.8f, 1.31f), new Vector3(0.65f, 1.6f, 0.08f), new Color(0.28f, 0.16f, 0.1f)));
                 AddPart(Primitive(PrimitiveType.Cube, "Window", c + new Vector3(-0.9f, 1.45f, 1.32f), new Vector3(0.55f, 0.55f, 0.08f), new Color(0.35f, 0.75f, 0.95f)));
             }
+            if (save.stage >= 4)
+                AddPart(Primitive(PrimitiveType.Cube, "Roof", c + new Vector3(0, 2.55f, 0), new Vector3(3.6f, 0.25f, 3f), new Color(0.3f, 0.18f, 0.12f)));
             if (save.stage >= 5)
-            {
                 AddPart(Primitive(PrimitiveType.Cube, "RoofTrim", c + new Vector3(0, 2.72f, 0), new Vector3(3.8f, 0.1f, 3.2f), new Color(0.16f, 0.12f, 0.1f)));
-            }
         }
 
         private void AddPart(GameObject part) { houseParts.Add(part); }
@@ -276,10 +274,18 @@ namespace PenguinBuilder
         {
             if (save.stage >= stageNames.Length) { ShowNotice("Дом готов! Его можно продать."); return; }
             int cost = stageCosts[save.stage];
-            if (save.wood < cost) { ShowNotice("Не хватает дерева. Купи материалы."); return; }
-            save.wood -= cost;
+            bool needsStone = save.stage == 0;
+            int available = needsStone ? save.stone : save.wood;
+            if (available < cost)
+            {
+                ShowNotice(needsStone ? "Не хватает камня. Купи материалы." : "Не хватает дерева. Купи материалы.");
+                return;
+            }
+            if (needsStone) save.stone -= cost; else save.wood -= cost;
+            int toolLevel = save.stage == 0 ? save.shovelLevel :
+                            (save.stage == 2 || save.stage == 4 ? save.sawLevel : save.hammerLevel);
             save.stage++;
-            save.xp += 35;
+            save.xp += 30 + toolLevel * 5;
             if (save.xp >= save.level * 100) { save.xp -= save.level * 100; save.level++; save.coins += 100; ShowNotice("Новый уровень! +100 монет."); }
             else ShowNotice("Этап завершён: " + stageNames[save.stage - 1]);
             Save();
