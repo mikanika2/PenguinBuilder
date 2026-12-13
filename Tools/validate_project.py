@@ -20,7 +20,7 @@ for item in required:
 for path in (ROOT / "Assets/Scripts").glob("*.cs"):
     source = path.read_text(encoding="utf-8")
     # Remove comments and string/character literals before checking delimiters.
-    clean = re.sub(r'//[^\n]*|/\*[\s\S]*?\*/|@?"(?:""|\\.|[^"\\])*"|\\'(?:\\.|[^\\'\\])*\\'', " ", source)
+    clean = re.sub(r"""//[^\n]*|/\*[\s\S]*?\*/|@?"(?:""|\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""", " ", source)
     for left, right, label in [("{", "}", "braces"), ("(", ")", "parentheses"), ("[", "]", "brackets")]:
         depth = 0
         for char in clean:
