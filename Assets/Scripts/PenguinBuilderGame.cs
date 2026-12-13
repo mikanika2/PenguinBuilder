@@ -39,7 +39,9 @@ namespace PenguinBuilder
         private Vector2 moveInput;
         private Vector2 lookInput;
         private bool draggingLook;
-        private Vector2 lastPointer;
+        private Vector2 leftTouchOrigin;
+        private Vector2 rightTouchLast;
+        private bool leftTouchActive;
         private string notice = "Добро пожаловать! Построй свой первый дом.";
         private float noticeUntil;
         private readonly List<GameObject> houseParts = new List<GameObject>();
@@ -139,20 +141,27 @@ namespace PenguinBuilder
             controller.height = 1.8f;
             controller.radius = 0.42f;
             controller.center = new Vector3(0, 0.9f, 0);
-            Primitive(PrimitiveType.Capsule, "PenguinBody", root.transform.position + Vector3.up * 0.9f,
+            PenguinPart(PrimitiveType.Capsule, "PenguinBody", root.transform.position + Vector3.up * 0.9f,
                 new Vector3(0.85f, 1, 0.75f), new Color(0.08f, 0.1f, 0.14f), root.transform);
-            Primitive(PrimitiveType.Sphere, "WhiteBelly", root.transform.position + new Vector3(0, 0.85f, 0.32f),
+            PenguinPart(PrimitiveType.Sphere, "WhiteBelly", root.transform.position + new Vector3(0, 0.85f, 0.32f),
                 new Vector3(0.58f, 0.72f, 0.18f), Color.white, root.transform);
-            Primitive(PrimitiveType.Sphere, "Head", root.transform.position + new Vector3(0, 1.65f, 0),
+            PenguinPart(PrimitiveType.Sphere, "Head", root.transform.position + new Vector3(0, 1.65f, 0),
                 new Vector3(0.72f, 0.62f, 0.68f), new Color(0.08f, 0.1f, 0.14f), root.transform);
-            Primitive(PrimitiveType.Cube, "Beak", root.transform.position + new Vector3(0, 1.55f, 0.38f),
+            PenguinPart(PrimitiveType.Cube, "Beak", root.transform.position + new Vector3(0, 1.55f, 0.38f),
                 new Vector3(0.22f, 0.12f, 0.25f), new Color(1f, 0.48f, 0.05f), root.transform);
-            Primitive(PrimitiveType.Cube, "HardHat", root.transform.position + new Vector3(0, 1.98f, 0),
+            PenguinPart(PrimitiveType.Cube, "HardHat", root.transform.position + new Vector3(0, 1.98f, 0),
                 new Vector3(0.82f, 0.16f, 0.72f), new Color(1f, 0.65f, 0.05f), root.transform);
-            Primitive(PrimitiveType.Cube, "LeftFoot", root.transform.position + new Vector3(-0.22f, 0.12f, 0.15f),
+            PenguinPart(PrimitiveType.Cube, "LeftFoot", root.transform.position + new Vector3(-0.22f, 0.12f, 0.15f),
                 new Vector3(0.28f, 0.12f, 0.42f), new Color(1f, 0.42f, 0.02f), root.transform);
-            Primitive(PrimitiveType.Cube, "RightFoot", root.transform.position + new Vector3(0.22f, 0.12f, 0.15f),
+            PenguinPart(PrimitiveType.Cube, "RightFoot", root.transform.position + new Vector3(0.22f, 0.12f, 0.15f),
                 new Vector3(0.28f, 0.12f, 0.42f), new Color(1f, 0.42f, 0.02f), root.transform);
+        }
+
+        private void PenguinPart(PrimitiveType type, string objectName, Vector3 position, Vector3 scale, Color color, Transform parent)
+        {
+            GameObject part = Primitive(type, objectName, position, scale, color, parent);
+            Collider visualCollider = part.GetComponent<Collider>();
+            if (visualCollider != null) visualCollider.enabled = false;
         }
 
         private void CreateCamera()
@@ -185,35 +194,36 @@ namespace PenguinBuilder
                     Vector2 p = t.position;
                     if (p.x < Screen.width * 0.45f)
                     {
-                        if (t.phase == TouchPhase.Began) lastPointer = p;
+                        if (t.phase == TouchPhase.Began) { leftTouchOrigin = p; leftTouchActive = true; }
                         if (t.phase == TouchPhase.Moved || t.phase == TouchPhase.Stationary)
                         {
-                            Vector2 delta = p - lastPointer;
+                            Vector2 delta = p - leftTouchOrigin;
                             moveInput = Vector2.ClampMagnitude(delta / 65f, 1f);
                         }
+                        if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) leftTouchActive = false;
                     }
                     else
                     {
-                        if (t.phase == TouchPhase.Began) { lastPointer = p; draggingLook = true; }
+                        if (t.phase == TouchPhase.Began) { rightTouchLast = p; draggingLook = true; }
                         if (t.phase == TouchPhase.Moved && draggingLook)
                         {
-                            Vector2 delta = p - lastPointer;
+                            Vector2 delta = p - rightTouchLast;
                             cameraYaw += delta.x * 0.18f;
                             cameraPitch = Mathf.Clamp(cameraPitch - delta.y * 0.12f, 8, 55);
-                            lastPointer = p;
+                            rightTouchLast = p;
                         }
                         if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) draggingLook = false;
                     }
                 }
             }
-            if (Input.GetMouseButtonDown(1)) lastPointer = Input.mousePosition;
+            if (Input.GetMouseButtonDown(1)) rightTouchLast = Input.mousePosition;
             if (Input.GetMouseButton(1))
             {
                 Vector2 p = Input.mousePosition;
-                Vector2 delta = p - lastPointer;
+                Vector2 delta = p - rightTouchLast;
                 cameraYaw += delta.x * 0.18f;
                 cameraPitch = Mathf.Clamp(cameraPitch - delta.y * 0.12f, 8, 55);
-                lastPointer = p;
+                rightTouchLast = p;
             }
         }
 
@@ -283,13 +293,21 @@ namespace PenguinBuilder
             Save(); ShowNotice("Материалы куплены.");
         }
 
-        private void UpgradeHammer()
+        private void UpgradeHammer() { UpgradeTool(BuilderTool.Hammer); }
+
+        private void UpgradeTool(BuilderTool tool)
         {
-            if (save.hammerLevel >= 5) { ShowNotice("Молоток уже максимального уровня."); return; }
-            int cost = save.hammerLevel * 200;
+            int current = tool == BuilderTool.Hammer ? save.hammerLevel :
+                          tool == BuilderTool.Shovel ? save.shovelLevel : save.sawLevel;
+            if (current >= 5) { ShowNotice("Этот инструмент уже максимального уровня."); return; }
+            int cost = current * 200;
             if (save.coins < cost) { ShowNotice("Не хватает монет для улучшения."); return; }
-            save.coins -= cost; save.hammerLevel++; Save();
-            ShowNotice("Молоток улучшен до уровня " + save.hammerLevel + ".");
+            save.coins -= cost;
+            if (tool == BuilderTool.Hammer) save.hammerLevel++;
+            else if (tool == BuilderTool.Shovel) save.shovelLevel++;
+            else save.sawLevel++;
+            Save();
+            ShowNotice(tool + " улучшен до уровня " + (current + 1) + ".");
         }
 
         private void AcceptContract()
@@ -349,7 +367,11 @@ namespace PenguinBuilder
             y -= h + 8;
             if (GUI.Button(new Rect(x, y, w, h), "Купить материалы (120)", buttonStyle)) BuyMaterials();
             y -= h + 8;
-            if (GUI.Button(new Rect(x, y, w, h), "Улучшить молоток", buttonStyle)) UpgradeHammer();
+            if (GUI.Button(new Rect(x, y, w, h), "Молоток ур. " + save.hammerLevel + " — улучшить", buttonStyle)) UpgradeTool(BuilderTool.Hammer);
+            y -= h + 8;
+            if (GUI.Button(new Rect(x, y, w, h), "Лопата ур. " + save.shovelLevel + " — улучшить", buttonStyle)) UpgradeTool(BuilderTool.Shovel);
+            y -= h + 8;
+            if (GUI.Button(new Rect(x, y, w, h), "Пила ур. " + save.sawLevel + " — улучшить", buttonStyle)) UpgradeTool(BuilderTool.Saw);
             y -= h + 8;
             if (GUI.Button(new Rect(x, y, w, h), "Принять заказ", buttonStyle)) AcceptContract();
             y -= h + 8;
